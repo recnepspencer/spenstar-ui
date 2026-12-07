@@ -209,6 +209,7 @@ impl<'a> Switch<'a> {
                 ui.disable();
             }
             let size = match self.size {
+                Size::Xs => vec2(28., 16.),
                 Size::Sm => vec2(30., 16.),
                 Size::Md => vec2(38., 20.),
                 Size::Lg => vec2(46., 24.),
@@ -246,7 +247,7 @@ impl<'a> Switch<'a> {
                 (track.left() + size.y / 2.)..=(track.right() - size.y / 2.),
                 t,
             );
-            let active_thumb = if self.tone == Tone::Neutral {
+            let active_thumb = if matches!(self.tone, Tone::Neutral | Tone::Teal | Tone::Violet) {
                 p.foreground
             } else {
                 Color32::WHITE

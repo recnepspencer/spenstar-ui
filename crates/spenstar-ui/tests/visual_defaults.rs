@@ -54,8 +54,8 @@ fn default_fields_inside_cards_have_soft_fill_and_no_resting_stroke() {
     assert_eq!(TextField::default().variant, FieldVariant::Filled);
     assert_eq!(SelectStyle::default().variant, FieldVariant::Filled);
     for (mode, fill) in [
-        (Mode::Light, Color32::from_rgb(239, 239, 240)),
-        (Mode::Dark, Color32::from_rgb(39, 39, 42)),
+        (Mode::Light, Color32::from_rgb(244, 244, 245)),
+        (Mode::Dark, Color32::from_rgb(28, 28, 32)),
     ] {
         let mut harness = Harness::new(mode);
         let (frame, _) = harness.draw(vec![], |ui| {
@@ -163,12 +163,12 @@ fn filled_fields_distinguish_canvas_from_modal_and_window_surfaces() {
         (
             Mode::Light,
             Color32::WHITE,
-            Color32::from_rgb(239, 239, 240),
+            Color32::from_rgb(244, 244, 245),
         ),
         (
             Mode::Dark,
-            Color32::from_rgb(24, 24, 27),
-            Color32::from_rgb(39, 39, 42),
+            Color32::from_rgb(21, 21, 24),
+            Color32::from_rgb(28, 28, 32),
         ),
     ] {
         let mut harness = Harness::new(mode);
@@ -221,7 +221,7 @@ fn filled_fields_distinguish_canvas_from_modal_and_window_surfaces() {
 fn sidebar_section_labels_use_the_modes_muted_text() {
     for (mode, expected) in [
         (Mode::Light, Color32::from_rgb(113, 113, 122)),
-        (Mode::Dark, Color32::from_rgb(159, 159, 169)),
+        (Mode::Dark, Color32::from_rgb(161, 161, 170)),
     ] {
         let mut harness = Harness::new(mode);
         let (frame, _) = harness.draw(vec![], |ui| {

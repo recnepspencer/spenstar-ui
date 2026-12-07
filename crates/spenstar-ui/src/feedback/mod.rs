@@ -10,6 +10,7 @@ pub use skeleton::Skeleton;
 pub use toast::{Toast, ToastEvent, ToastPosition, ToastQueue};
 
 pub use crate::controls::{Size, Tone};
+pub use crate::overlay::tooltip_with_kbd;
 
 use egui::Color32;
 
@@ -17,7 +18,7 @@ use crate::{icon::Icon, theme::luminance};
 
 pub(crate) fn status_icon(tone: Tone) -> Icon {
     match tone {
-        Tone::Neutral => Icon::Info,
+        Tone::Neutral | Tone::Teal | Tone::Violet => Icon::Info,
         Tone::Accent => Icon::Sparkles,
         Tone::Success => Icon::CheckCircle2,
         Tone::Warning => Icon::AlertTriangle,
@@ -62,13 +63,7 @@ mod tests {
         for mode in [Mode::Light, Mode::Dark] {
             for accent in Accent::PRESETS {
                 let c = Theme::new(mode, accent).colors;
-                for tone in [
-                    Tone::Neutral,
-                    Tone::Accent,
-                    Tone::Success,
-                    Tone::Warning,
-                    Tone::Danger,
-                ] {
+                for tone in Tone::ALL {
                     let palette = tone.palette(c);
                     for surface in [c.overlay, c.surface_secondary, c.field_hover, palette.soft] {
                         for preferred in [palette.ring, c.text_secondary] {

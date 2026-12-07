@@ -48,9 +48,24 @@ pub enum Tone {
     Warning,
     /// Destructive or invalid state.
     Danger,
+    /// Supplementary teal category.
+    Teal,
+    /// Supplementary violet category.
+    Violet,
 }
 
 impl Tone {
+    /// Every tone, neutral first.
+    pub const ALL: [Self; 7] = [
+        Self::Neutral,
+        Self::Accent,
+        Self::Success,
+        Self::Warning,
+        Self::Danger,
+        Self::Teal,
+        Self::Violet,
+    ];
+
     pub(crate) fn palette(self, c: Semantics) -> Palette {
         match self {
             Self::Neutral => c.default,
@@ -58,6 +73,8 @@ impl Tone {
             Self::Success => c.success,
             Self::Warning => c.warning,
             Self::Danger => c.danger,
+            Self::Teal => c.teal,
+            Self::Violet => c.violet,
         }
     }
 }

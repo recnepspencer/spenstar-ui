@@ -78,7 +78,7 @@ fn real_textures_use_physical_pixels_and_reuse_handles() -> Result<(), SvgIconEr
 
 #[test]
 fn indexed_icons_are_real_visible_svg_artwork() -> Result<(), SvgIconError> {
-    assert_eq!(Icon::ALL.len(), 109);
+    assert_eq!(Icon::ALL.len(), 126);
     let mut names = std::collections::BTreeSet::new();
     for &icon in Icon::ALL {
         assert!(names.insert(icon.name()));
@@ -220,4 +220,78 @@ fn cache_respects_byte_budget_before_entry_limit() -> Result<(), SvgIconError> {
         first
     );
     Ok(())
+}
+
+#[test]
+fn dense_shell_icons_are_unmodified_lucide_documents() -> Result<(), SvgIconError> {
+    const ICONS: [(Icon, &str); 18] = [
+        (Icon::X, "x"),
+        (Icon::PanelRightClose, "panel-right-close"),
+        (Icon::PanelRightOpen, "panel-right-open"),
+        (Icon::TriangleAlert, "triangle-alert"),
+        (Icon::CircleAlert, "circle-alert"),
+        (Icon::CircleCheck, "circle-check"),
+        (Icon::CircleHelp, "circle-help"),
+        (Icon::Ellipsis, "ellipsis"),
+        (Icon::History, "history"),
+        (Icon::House, "house"),
+        (Icon::GitCompare, "git-compare"),
+        (Icon::GitBranchPlus, "git-branch-plus"),
+        (Icon::ListFilter, "list-filter"),
+        (Icon::ListTree, "list-tree"),
+        (Icon::Maximize, "maximize"),
+        (Icon::Play, "play"),
+        (Icon::Pause, "pause"),
+        (Icon::ZoomIn, "zoom-in"),
+    ];
+    let assets = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/icons");
+    let tint = Color32::from_rgb(12, 124, 224);
+    let mut artwork: Vec<Vec<Color32>> = Vec::new();
+    for (icon, name) in ICONS {
+        assert_eq!(icon.name(), name);
+        assert!(Icon::ALL.contains(&icon), "{name}");
+        let Ok(bytes) = std::fs::read(assets.join(format!("{name}.svg"))) else {
+            panic!("missing asset {name}.svg");
+        };
+        let owned = SvgIcon::from_bytes(name, &bytes)?;
+        assert_eq!(icon.svg(), owned, "{name}");
+        let source = String::from_utf8_lossy(&bytes);
+        let header = format!(
+            "<!-- @license lucide-static v1.80.0 - ISC -->\n<svg\n  class=\"lucide lucide-{name}\"\n"
+        );
+        assert!(source.starts_with(&header), "{name}");
+        assert!(source.ends_with("</svg>\n"), "{name}");
+        for attribute in [
+            "viewBox=\"0 0 24 24\"",
+            "fill=\"none\"",
+            "stroke=\"currentColor\"",
+            "stroke-width=\"2\"",
+        ] {
+            assert!(source.contains(attribute), "{name} {attribute}");
+        }
+        for edge in [14, 16, 28, 32, 48] {
+            let image = icon.svg().rasterize(edge, tint)?;
+            assert_eq!(image.size, [edge as usize; 2]);
+            let inked = image.pixels.iter().filter(|pixel| pixel.a() > 0).count();
+            assert!(inked > 0, "{name} at {edge}");
+            assert!(inked < image.pixels.len() * 3 / 4, "{name} at {edge}");
+        }
+        let large = icon.svg().rasterize(48, tint)?;
+        assert!(large.pixels.contains(&tint), "{name}");
+        assert!(
+            !artwork.contains(&large.pixels),
+            "{name} duplicates another icon"
+        );
+        artwork.push(large.pixels);
+    }
+    Ok(())
+}
+
+#[test]
+fn icon_index_stays_in_asset_file_order() {
+    let files: Vec<_> = Icon::ALL
+        .iter()
+        .map(|icon| format!("{}.svg", icon.name()))
+        .collect();
+    assert!(files.windows(2).all(|pair| pair[0] < pair[1]));
 }

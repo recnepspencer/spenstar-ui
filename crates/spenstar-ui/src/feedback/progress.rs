@@ -72,6 +72,7 @@ impl<'a> ProgressBar<'a> {
             captions(ui, self.label, caption.as_deref());
         }
         let height = match self.size {
+            Size::Xs => 3.,
             Size::Sm => 4.,
             Size::Md => 7.,
             Size::Lg => 10.,
@@ -260,6 +261,7 @@ impl Spinner {
     /// Paint and schedule animation only when inside the clip rectangle.
     pub fn show(self, ui: &mut Ui) -> Response {
         let (size, stroke) = match self.size {
+            Size::Xs => (10., 1.5),
             Size::Sm => (12., 1.5),
             Size::Md => (20., 2.),
             Size::Lg => (28., 2.5),
