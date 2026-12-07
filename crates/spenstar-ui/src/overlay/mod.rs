@@ -7,13 +7,13 @@ mod menu_item;
 mod menu_row;
 mod panel;
 
-pub use anchored::{Popover, Tooltip};
+pub use anchored::{Popover, Tooltip, tooltip_with_kbd};
 pub use dialog::{AlertDialog, AlertDialogResponse};
 pub use drawer::{Drawer, DrawerSide};
 pub use menu::{ContextMenu, DropdownMenu, MenuItem};
 pub use panel::{Modal, PanelResponse};
 
-use egui::{Context, Frame, Key, Margin, Modifiers, Stroke, Ui};
+use egui::{Color32, Context, Frame, Key, Margin, Modifiers, Stroke, Ui};
 
 use crate::{Theme, input::ShortcutGuard, typography::Type};
 
@@ -40,11 +40,17 @@ fn key(ui: &Ui, key: Key) -> bool {
 
 fn kbd(ui: &mut Ui, text: &str) {
     let c = Theme::current(ui.ctx()).colors;
+    key_chip(ui, text, 11., 4, (c.surface_secondary, c.text_primary));
+}
+
+fn key_chip(ui: &mut Ui, text: &str, size: f32, radius: u8, (fill, ink): (Color32, Color32)) {
+    let mut font = Type::Kbd.font();
+    font.size = size;
     Frame::new()
-        .fill(c.surface_secondary)
-        .corner_radius(4)
+        .fill(fill)
+        .corner_radius(radius)
         .inner_margin(Margin::symmetric(5, 1))
         .show(ui, |ui| {
-            ui.label(Type::Kbd.text(text).color(c.text_primary));
+            ui.label(egui::RichText::new(text).font(font).color(ink));
         });
 }

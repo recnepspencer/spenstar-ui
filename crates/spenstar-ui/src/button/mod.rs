@@ -1,9 +1,11 @@
 //! Buttons, segmented controls, and links.
 mod group;
+mod size;
 mod trigger;
 
 use group::Segment;
 pub use group::{ButtonGroup, ToggleButton, ToggleButtonGroup};
+pub use size::Size;
 pub use trigger::{CloseButton, Link};
 
 use std::sync::Arc;
@@ -17,6 +19,7 @@ use crate::{
     Theme,
     icon::IconSource,
     motion,
+    overlay::tooltip_with_kbd,
     theme::{Radius, mix, primitives},
     typography::Type,
 };
@@ -41,18 +44,6 @@ pub enum Variant {
     DangerSoft,
 }
 
-/// Button height and padding.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Size {
-    /// Compact, 32 points tall.
-    Sm,
-    /// Standard, 36 points tall.
-    #[default]
-    Md,
-    /// Large, 44 points tall.
-    Lg,
-}
-
 /// A text or icon trigger. The label also supplies its accessible name.
 #[derive(Clone, Debug)]
 pub struct Button {
@@ -65,6 +56,7 @@ pub struct Button {
     enabled: bool,
     loading: bool,
     tooltip: Option<String>,
+    shortcut: Option<String>,
     radius: Radius,
     min_width: f32,
 }
@@ -82,6 +74,7 @@ impl Button {
             enabled: true,
             loading: false,
             tooltip: None,
+            shortcut: None,
             radius: Radius::Full,
             min_width: 0.,
         }
@@ -109,6 +102,11 @@ impl Button {
     pub fn radius(mut self, radius: Radius) -> Self {
         self.radius = radius;
         self
+    }
+
+    /// Use the dense desktop treatment: 28 points tall with a nine-point radius.
+    pub fn dense(self) -> Self {
+        self.size(Size::Xs).radius(Radius::Control)
     }
 
     /// Set a leading Lucide or custom SVG icon.
@@ -149,6 +147,14 @@ impl Button {
         self
     }
 
+    /// Show the hint as a compact tooltip with this keyboard shortcut chip.
+    ///
+    /// The hint text is the tooltip, or the label when none is set. A blank shortcut omits the chip.
+    pub fn shortcut(mut self, shortcut: impl Into<String>) -> Self {
+        self.shortcut = Some(shortcut.into());
+        self
+    }
+
     /// Render the button.
     pub fn show(self, ui: &mut Ui) -> Response {
         self.ui(ui)
@@ -156,10 +162,11 @@ impl Button {
 
     fn render(self, ui: &mut Ui, segment: Segment, selected: Option<bool>) -> Response {
         let enabled = self.enabled && !self.loading;
+        let shortcut = self.shortcut.clone();
         let tooltip = self
             .tooltip
             .clone()
-            .or_else(|| self.icon_only.then(|| self.label.clone()));
+            .or_else(|| (self.icon_only || shortcut.is_some()).then(|| self.label.clone()));
         let response = if enabled {
             self.draw(ui, segment, selected)
         } else {
@@ -167,7 +174,9 @@ impl Button {
                 .inner
         };
         if let Some(tooltip) = tooltip {
-            if response.enabled() {
+            if shortcut.is_some() {
+                tooltip_with_kbd(response, &tooltip, shortcut.as_deref())
+            } else if response.enabled() {
                 response.on_hover_text(tooltip)
             } else {
                 response.on_disabled_hover_text(tooltip)
@@ -350,15 +359,5 @@ impl Button {
 impl Widget for Button {
     fn ui(self, ui: &mut Ui) -> Response {
         self.render(ui, Segment::Single, None)
-    }
-}
-
-impl Size {
-    fn dimensions(self) -> (f32, f32, f32, f32) {
-        match self {
-            Self::Sm => (32., 12., 14., 13.),
-            Self::Md => (36., 14., 16., 14.),
-            Self::Lg => (44., 18., 20., 15.),
-        }
     }
 }

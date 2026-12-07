@@ -22,6 +22,7 @@ pub(crate) struct EntryStyle {
 impl EntryStyle {
     pub fn height(self) -> f32 {
         match self.size {
+            Size::Xs => 28.,
             Size::Sm => 32.,
             Size::Md => 38.,
             Size::Lg => 44.,
@@ -30,9 +31,14 @@ impl EntryStyle {
 
     pub fn font(self) -> FontId {
         match self.size {
+            Size::Xs => Type::BodyDense.font(),
             Size::Sm => Type::Description.font(),
             Size::Md | Size::Lg => Type::Body.font(),
         }
+    }
+
+    fn padding(self) -> i8 {
+        if self.size == Size::Xs { 9 } else { 12 }
     }
 
     pub fn show<R>(
@@ -43,10 +49,13 @@ impl EntryStyle {
         let background = ui.painter().add(Shape::Noop);
         let width = ui.available_width();
         let inner = Frame::new()
-            .inner_margin(Margin::symmetric(12, 0))
+            .inner_margin(Margin::symmetric(self.padding(), 0))
             .show(ui, |ui| {
                 ui.allocate_ui_with_layout(
-                    vec2((width - 24.).max(0.), self.height()),
+                    vec2(
+                        (width - 2. * f32::from(self.padding())).max(0.),
+                        self.height(),
+                    ),
                     Layout::left_to_right(Align::Center),
                     contents,
                 )
@@ -66,6 +75,8 @@ impl EntryStyle {
         let c = theme.colors;
         let radius = if matches!(self.variant, FieldVariant::Capsule | FieldVariant::Tonal) {
             Radius::Full
+        } else if self.size == Size::Xs {
+            Radius::Control
         } else {
             Radius::Lg
         }

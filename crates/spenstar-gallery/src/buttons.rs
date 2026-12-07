@@ -54,6 +54,7 @@ impl Demo {
                 Separator::Labeled("Sizes").show(ui);
                 ui.horizontal_wrapped(|ui| {
                     for (name, size) in [
+                        ("Extra small", Size::Xs),
                         ("Small", Size::Sm),
                         ("Medium", Size::Md),
                         ("Large", Size::Lg),
@@ -64,6 +65,30 @@ impl Demo {
                             .show(ui)
                             .clicked()
                         {
+                            self.recent = Some(name);
+                        }
+                    }
+                });
+                ui.add_space(12.);
+                Separator::Labeled("Dense").show(ui);
+                ui.horizontal_wrapped(|ui| {
+                    for (name, shortcut, icon, variant) in [
+                        ("Run", "F5", Icon::Play, Variant::Accent),
+                        ("Compare", "⌘ D", Icon::GitCompare, Variant::Outline),
+                        ("Filter", "/", Icon::ListFilter, Variant::Ghost),
+                    ] {
+                        let button = Button::new(name).leading(icon).variant(variant);
+                        if button.dense().shortcut(shortcut).show(ui).clicked() {
+                            self.recent = Some(name);
+                        }
+                    }
+                    for (name, shortcut, icon) in [
+                        ("Zoom in", "⌘ +", Icon::ZoomIn),
+                        ("History", "⌘ Y", Icon::History),
+                        ("Close panel", "⌘ .", Icon::PanelRightClose),
+                    ] {
+                        let button = Button::new(name).icon_only(icon).variant(Variant::Ghost);
+                        if button.dense().shortcut(shortcut).show(ui).clicked() {
                             self.recent = Some(name);
                         }
                     }

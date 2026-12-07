@@ -117,6 +117,34 @@ fn preferences(ui: &mut egui::Ui, open: &mut bool) {
 
 Call `ToastQueue::show_context` once per frame after the rest of the UI. Use a retained `ToastQueue` when you need independent notification stacks or custom placement.
 
+## Dense desktop controls
+
+The neutral tokens follow the Pulse palette. `chrome` frames the window behind the `background` canvas, and `border_strong`, `separator`, and `text_muted_strong` cover hairlines and quiet text. `Tone::Teal` and `Tone::Violet` add two supplementary families. The `nav_*` inks keep colored text and icons legible in rows.
+
+`Button::dense` selects the 28-point `Size::Xs` with the nine-point `Radius::Control`. Use `Radius::Md` for 28-point rail rows and `Radius::Custom` for any other radius. `Size::Xs` also applies to fields, switches, progress bars, and spinners. The `Type::DENSE` roles carry fixed line heights, which `Type::text` applies. `Button::shortcut` and `tooltip_with_kbd` show a compact tooltip with a keyboard shortcut chip.
+
+```rust
+use spenstar_ui::{
+    button::{Button, Variant},
+    egui,
+    feedback::tooltip_with_kbd,
+    icon::Icon,
+    typography::Type,
+};
+
+fn toolbar(ui: &mut egui::Ui) {
+    Button::new("Run").leading(Icon::Play).dense().shortcut("F5").show(ui);
+    Button::new("Zoom in")
+        .icon_only(Icon::ZoomIn)
+        .variant(Variant::Ghost)
+        .dense()
+        .shortcut("⌘ +")
+        .show(ui);
+    let label = ui.label(Type::Group.text("Recent files"));
+    tooltip_with_kbd(label, "Reveal in the sidebar", None);
+}
+```
+
 ## License
 
 Code is available under the [MIT License](LICENSE-MIT) or [Apache License 2.0](LICENSE-APACHE).

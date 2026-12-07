@@ -105,15 +105,20 @@ fn each_gallery_page_paints_content_at_desktop_and_compact_widths() {
             ),
             (
                 Page::Buttons,
-                ["Variants", "Accent", "Icons & states", "Grouped actions"],
+                [
+                    "Variants",
+                    "Extra small",
+                    "Icons & states",
+                    "Grouped actions",
+                ],
             ),
             (
                 Page::Icons,
-                ["Filter by icon name", "109 of 109 icons", "Primary", "20"],
+                ["Filter by icon name", "126 of 126 icons", "Primary", "20"],
             ),
             (
                 Page::Tokens,
-                ["Semantic colors", "Background", "Border", "Action palettes"],
+                ["Semantic colors", "Chrome", "Border strong", "Muted strong"],
             ),
             (
                 Page::Forms,

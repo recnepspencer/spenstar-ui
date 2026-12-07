@@ -1,4 +1,11 @@
 //! Primitive, semantic, and component-facing design tokens.
+mod palette;
+mod semantics;
+
+pub use palette::Palette;
+pub(crate) use palette::{luminance, mix};
+pub use semantics::Semantics;
+
 use egui::{Color32, Context, CornerRadius, Shadow, Stroke, Visuals};
 
 /// Raw design values shared by both appearances.
@@ -84,104 +91,8 @@ impl Accent {
     }
 }
 
-/// A semantic color family with derived interaction states.
-#[derive(Clone, Copy, Debug)]
-pub struct Palette {
-    /// Solid fill.
-    pub base: Color32,
-    /// Contrasting text on solid fills.
-    pub foreground: Color32,
-    /// Hovered solid fill.
-    pub hover: Color32,
-    /// Pressed solid fill.
-    pub active: Color32,
-    /// Subtle background.
-    pub soft: Color32,
-    /// Hovered subtle background.
-    pub soft_hover: Color32,
-    /// Outline or foreground on subtle fills.
-    pub ring: Color32,
-}
-
-impl Palette {
-    fn derive(base: Color32, surface: Color32) -> Self {
-        let [r, g, b, a] = base.to_srgba_unmultiplied();
-        let base = mix(surface, Color32::from_rgb(r, g, b), f32::from(a) / 255.);
-        let (foreground, shade) = if luminance(base) > 0.179 {
-            (Color32::BLACK, Color32::WHITE)
-        } else {
-            (Color32::WHITE, Color32::BLACK)
-        };
-        let ring = if luminance(surface) > 0.179 {
-            mix(base, Color32::BLACK, 0.25)
-        } else {
-            mix(base, Color32::WHITE, 0.4)
-        };
-        Self {
-            base,
-            foreground,
-            hover: mix(base, shade, 0.10),
-            active: mix(base, shade, 0.20),
-            soft: mix(surface, base, 0.14),
-            soft_hover: mix(surface, base, 0.23),
-            ring,
-        }
-    }
-}
-
-/// Role-based canvas, text, and feedback colors.
-#[derive(Clone, Copy, Debug)]
-pub struct Semantics {
-    /// App canvas.
-    pub background: Color32,
-    /// Main panel fill.
-    pub surface: Color32,
-    /// Menus and raised panels.
-    pub surface_elevated: Color32,
-    /// Recessed areas and secondary controls.
-    pub surface_subtle: Color32,
-    /// Secondary control fill.
-    pub surface_secondary: Color32,
-    /// Tertiary control fill.
-    pub surface_tertiary: Color32,
-    /// Filled control hover state.
-    pub field_hover: Color32,
-    /// Popover surface.
-    pub overlay: Color32,
-    /// Popover perimeter.
-    pub overlay_border: Color32,
-    /// Modal backdrop.
-    pub scrim: Color32,
-    /// Segmented control track.
-    pub segmented_track: Color32,
-    /// Unselected radio indicator.
-    pub radio_fill: Color32,
-    /// Control outline.
-    pub border: Color32,
-    /// Panel outline.
-    pub border_subtle: Color32,
-    /// Section separator.
-    pub divider: Color32,
-    /// Primary text.
-    pub text_primary: Color32,
-    /// Secondary text.
-    pub text_secondary: Color32,
-    /// Lower-emphasis text.
-    pub text_muted: Color32,
-    /// Neutral actions.
-    pub default: Palette,
-    /// Primary actions.
-    pub accent: Palette,
-    /// Positive feedback.
-    pub success: Palette,
-    /// Caution.
-    pub warning: Palette,
-    /// Destructive actions or errors.
-    pub danger: Palette,
-}
-
 /// Corner radii in egui points, capped to half the shortest widget edge.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Radius {
     /// Two points.
     Xs,
@@ -195,6 +106,10 @@ pub enum Radius {
     Xl,
     /// Pill when supported by egui's radius representation.
     Full,
+    /// Nine points, for dense 28-point buttons and inputs.
+    Control,
+    /// A caller-supplied radius in points.
+    Custom(u8),
 }
 
 impl Radius {
@@ -207,6 +122,8 @@ impl Radius {
             Self::Lg => 12.,
             Self::Xl => 16.,
             Self::Full => 255.,
+            Self::Control => 9.,
+            Self::Custom(points) => f32::from(points),
         };
         CornerRadius::same((size.x.min(size.y) * 0.5).clamp(0., max) as u8)
     }
@@ -232,64 +149,10 @@ impl Default for Theme {
 impl Theme {
     /// Resolve a theme from its appearance and accent.
     pub fn new(mode: Mode, accent: Accent) -> Self {
-        let n = primitives::NEUTRAL;
-        let light = mode == Mode::Light;
-        let (background, surface, border, primary, secondary, muted) = if light {
-            (n[1], n[0], n[4], n[11], n[7], n[6])
-        } else {
-            (n[12], n[11], n[8], rgb(0xFCFCFC), rgb(0xD4D4D8), n[5])
-        };
-        let subtle = if light { background } else { rgb(0x121215) };
-        let line = if light { n[3] } else { rgb(0x212124) };
-        let neutral = if light { rgb(0xEBEBEC) } else { n[9] };
-        let palette = |base| Palette::derive(base, surface);
-        let mut primary_action = palette(accent.color());
-        if accent == Accent::Blue {
-            primary_action.foreground = rgb(0xFCFCFC);
-            if light {
-                primary_action.ring = rgb(0x035EB0);
-            }
-        }
-        let mut success = palette(rgb(0x17C964));
-        success.soft = mix(surface, rgb(0x14C965), 0.15);
-        success.ring = if light { rgb(0x2B7745) } else { rgb(0x7AE8AD) };
-        let mut warning = palette(rgb(if light { 0xF5A524 } else { 0xF7B750 }));
-        if light {
-            warning.ring = rgb(0x8A5600);
-        }
-        let mut danger = palette(rgb(if light { 0xFF383C } else { 0xDB3B3E }));
-        danger.ring = if light { rgb(0xA91F29) } else { rgb(0xFF8185) };
         Self {
             mode,
             accent,
-            colors: Semantics {
-                background,
-                surface,
-                surface_elevated: if light { surface } else { n[10] },
-                surface_subtle: subtle,
-                surface_secondary: if light { n[2] } else { n[9] },
-                surface_tertiary: if light { rgb(0xEAEAEB) } else { rgb(0x2E2E32) },
-                field_hover: rgb(if light { 0xE8E8EA } else { 0x2E2E32 }),
-                overlay: surface,
-                overlay_border: if light { border } else { rgb(0x2E2E32) },
-                scrim: Color32::from_black_alpha(if light { 104 } else { 168 }),
-                segmented_track: if light { neutral } else { subtle },
-                radio_fill: if light { n[3] } else { n[9] },
-                border,
-                border_subtle: line,
-                divider: line,
-                text_primary: primary,
-                text_secondary: secondary,
-                text_muted: muted,
-                default: Palette {
-                    foreground: primary,
-                    ..palette(neutral)
-                },
-                accent: primary_action,
-                success,
-                warning,
-                danger,
-            },
+            colors: Semantics::resolve(mode, accent),
         }
     }
 
@@ -369,32 +232,4 @@ impl Theme {
                 Self::new(mode, Accent::Blue)
             })
     }
-}
-
-const fn rgb(hex: u32) -> Color32 {
-    Color32::from_rgb((hex >> 16) as u8, (hex >> 8) as u8, hex as u8)
-}
-
-pub(crate) fn mix(a: Color32, b: Color32, factor: f32) -> Color32 {
-    let [ar, ag, ab, aa] = a.to_array();
-    let [br, bg, bb, ba] = b.to_array();
-    let channel = |a: u8, b: u8| egui::lerp(f32::from(a)..=f32::from(b), factor).round() as u8;
-    Color32::from_rgba_premultiplied(
-        channel(ar, br),
-        channel(ag, bg),
-        channel(ab, bb),
-        channel(aa, ba),
-    )
-}
-
-pub(crate) fn luminance(color: Color32) -> f32 {
-    let [r, g, b, _] = color.to_array().map(|v| {
-        let c = f32::from(v) / 255.;
-        if c <= 0.04045 {
-            c / 12.92
-        } else {
-            ((c + 0.055) / 1.055).powf(2.4)
-        }
-    });
-    0.2126 * r + 0.7152 * g + 0.0722 * b
 }
